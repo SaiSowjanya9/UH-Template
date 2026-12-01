@@ -337,6 +337,9 @@ class SpecFieldCell(Flowable):
             "fontName": SPEC_FORM_FONT, "fontSize": self.size,
             "textColor": C["body"], "fillColor": SPEC_FIELD_BOX,
             "borderColor": SPEC_FIELD_BOX, "borderWidth": SPEC_FIELD_BW, "relative": True,
+            # reportlab defaults every field to 100 characters; the workspace's own text
+            # limit is 4,000, so the editable sheet takes exactly what the portal does.
+            "maxlen": 4000,
             "fieldFlags": "doNotSpellCheck multiline"
         }
         self.canv.acroForm.textfield(**field_kwargs)
