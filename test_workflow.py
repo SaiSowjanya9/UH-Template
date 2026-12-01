@@ -818,6 +818,8 @@ class AppTests(unittest.TestCase):
         for query in ("&copy=editable", "&copy=editable&orientation=portrait"):
             response, fields, form, text = sheet(query)
             self.assertTrue(fields, f"the editable copy has no cells to type into: {query}")
+            self.assertTrue(form and form.get("/NeedAppearances"),
+                            f"the editable copy does not ask readers to rebuild its fields: {query}")
             self.assertIn("Editable", response.headers["Content-Disposition"], query)
             # the room to type is the only difference: the same line items, and more pages
             # to hold them, so the two copies no longer break their pages in the same places

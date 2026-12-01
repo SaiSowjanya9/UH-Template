@@ -342,7 +342,9 @@ class SpecFieldCell(Flowable):
             "maxlen": 4000,
             "fieldFlags": "doNotSpellCheck multiline"
         }
-        self.canv.acroForm.textfield(**field_kwargs)
+        acroform = self.canv.acroForm
+        acroform.extras["NeedAppearances"] = "true"
+        acroform.textfield(**field_kwargs)
 
 
 def spec_heading(column):
