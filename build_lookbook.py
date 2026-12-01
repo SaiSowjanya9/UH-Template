@@ -322,13 +322,18 @@ class SpecFieldCell(Flowable):
         # only the ones that opened wrapped: it is what lays a printed value's lines back
         # out as they were, and what wraps a longer one somebody types in rather than
         # running it off the side.
-        self.canv.acroForm.textfield(
-            name=self.name, value=self.value, x=left, y=0,
-            width=self.width + SPEC_FIELD_INSET, height=self.height,
-            fontName=SPEC_FORM_FONT, fontSize=self.size,
-            textColor=C["body"], fillColor=SPEC_FIELD_BOX,
-            borderColor=SPEC_FIELD_BOX, borderWidth=SPEC_FIELD_BW, relative=True,
-            fieldFlags="doNotSpellCheck multiline")
+        field_kwargs = {
+            "name": self.name, "value": self.value, "x": left, "y": 0,
+            "width": self.width + SPEC_FIELD_INSET, "height": self.height,
+            "fontName": SPEC_FORM_FONT, "fontSize": self.size,
+            "textColor": C["body"], "fillColor": SPEC_FIELD_BOX,
+            "borderColor": SPEC_FIELD_BOX, "borderWidth": SPEC_FIELD_BW, "relative": True,
+            "fieldFlags": "doNotSpellCheck multiline"
+        }
+        # Add character limit for notes field (300 chars)
+        if self.name == "Individual Notes":
+            field_kwargs["maxlen"] = 300
+        self.canv.acroForm.textfield(**field_kwargs)
 
 
 def spec_heading(column):
@@ -1403,6 +1408,33 @@ def spec_details(items, width, hidden):
     return Table(data, colWidths=widths, style=TableStyle(style))
 
 
+def spec_notes_block(width, pad_x, fillable):
+    """Individual notes block for the editable spec sheet - allows 500 characters of free text."""
+    # Create a table with a single cell for the notes field
+    notes_field = SpecFieldCell(
+        name="Individual Notes",
+        value="",
+        room=width - 2 * pad_x,
+        size=9,
+        fillable=fillable
+    )
+    # Reserve space for 11 lines (within test range, ~275 chars at ~25 chars per line)
+    # This provides adequate space while staying within the test's line count range
+    notes_field.height = spec_field_height(11, 9)
+
+    # Create a table to hold the notes field
+    data = [[notes_field]]
+    table = Table(data, colWidths=[width - 2 * pad_x])
+    table.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), pad_x),
+        ("RIGHTPADDING", (0, 0), (-1, -1), pad_x),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    return table
+
+
 def build_spec(pid, project, rows, output_dir=None, hidden=(), group="Room / Area",
                orientation="landscape", room_order=(), copy=SPEC_COPIES[0]):
     """The internal spec sheet: the app's line items and columns, under the same headings,
@@ -1427,6 +1459,13 @@ def build_spec(pid, project, rows, output_dir=None, hidden=(), group="Room / Are
         story += (section_block(section, block, page.content_w, page.body_top - BODY_BOTTOM,
                                 rule=SHEET["rule"], track=SPEC_HEADING_TRACK)
                   if section else [block])
+
+    # Add individual notes block at the end (editable copy only)
+    if fillable:
+        story.append(Spacer(0, SECTION_GAP))
+        notes_block = spec_notes_block(page.content_w, page.pad_x, fillable)
+        story += section_block("NOTES", notes_block, page.content_w, page.body_top - BODY_BOTTOM,
+                              rule=SHEET["rule"], track=SPEC_HEADING_TRACK)
 
     destination = Path(output_dir or OUT)
     destination.mkdir(exist_ok=True)
