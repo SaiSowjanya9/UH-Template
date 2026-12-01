@@ -470,6 +470,7 @@ def save_selection():
         if data.get("batch"):
             sheet = ensure_selection_columns(wb)
             applied = []
+            deleted = []
             for key, raw in data["batch"].items():
                 try:
                     row = int(key)
@@ -478,11 +479,19 @@ def save_selection():
                 old = next((r for r in records(wb, "Selections") if r["_row"] == row), None)
                 if not old:
                     raise ConflictError(f"Selection row {row} no longer exists. Refresh the page.")
-                merged = merge_selection(old, validate_values(raw, SELECTION_FIELDS + OPTIONAL_SELECTION_FIELDS), row)
+                if raw.get("_delete"):
+                    delete_record(wb, "Selections", row)
+                    deleted.append(row)
+                    continue
+                values = {k: v for k, v in raw.items() if k != "_delete"}
+                merged = merge_selection(old, validate_values(values, SELECTION_FIELDS + OPTIONAL_SELECTION_FIELDS), row)
                 put(sheet, row, merged)
                 applied.append(row)
-            store.save(wb, revision, f"batch edit {len(applied)} selection rows")
-            return jsonify(ok=True, applied=applied)
+            action = f"batch edit {len(applied)} selection rows"
+            if deleted:
+                action += f", deleted {len(deleted)} selection rows"
+            store.save(wb, revision, action)
+            return jsonify(ok=True, applied=applied, deleted=deleted)
         old = None
         if data.get("row") is not None:
             old = next((r for r in records(wb, "Selections") if r["_row"] == data["row"]), None)

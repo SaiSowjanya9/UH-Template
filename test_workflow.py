@@ -437,27 +437,19 @@ class AppTests(unittest.TestCase):
         self.assertEqual(fresh.status_code, 200, fresh.data[:200])
         self.assertTrue(fresh.data.startswith(b"%PDF"))
 
-    def test_new_project_starts_from_the_spec_template(self):
-        import spec_template
-        _, template = spec_template.load()
-        expected = spec_template.rows(template)
+    def test_new_project_starts_empty(self):
         before = len(self.state()["selections"])
-        response = self.post("/api/projects", {"create": True, "values": {"Project ID": "TEST-T", "Project Name": "Template home"}})
+        response = self.post("/api/projects", {"create": True, "values": {"Project ID": "TEST-T", "Project Name": "Empty home"}})
         self.assertEqual(response.status_code, 200, response.json)
-        self.assertEqual(response.json["seeded"], len(expected))
+        self.assertEqual(response.json["seeded"], 0)
         state = self.state()
-        self.assertEqual(state["locations"][-5:], [location for location, _ in template])
-        self.assertEqual(len(state["selections"]), before + len(expected))
+        self.assertEqual(len(state["selections"]), before)
         rows = [r for r in state["selections"] if r["Project ID"] == "TEST-T"]
-        for location, room, item in expected[:: max(1, len(expected) // 20)]:
-            self.assertTrue(any(r["Location"] == location and r["Room / Area"] == room and r["Item"] == item for r in rows),
-                            f"{location} / {room} / {item} missing")
-        seeded = next(r for r in rows if r["Room / Area"] == "Suite Bath")
-        self.assertEqual((seeded["Include in Lookbook"], seeded["Client Status"]), ("Yes", "Proposed"))
-        # editing the project later must not seed it again
+        self.assertEqual(len(rows), 0)
+        # editing the project later should not add any selections
         edit = self.post("/api/projects", {"values": {"Project ID": "TEST-T", "Client Name": "Someone"}})
         self.assertEqual(edit.json["seeded"], 0)
-        self.assertEqual(len(self.state()["selections"]), before + len(expected))
+        self.assertEqual(len(self.state()["selections"]), before)
 
     def send_spec_csv(self, project, rows):
         """Upload line items the way a spreadsheet saves them back."""

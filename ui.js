@@ -559,8 +559,9 @@ function renderSpec() {
     // Only a heading added from the toolbar has no line items, so an empty card is one still
     // held in this browser: it says so in place of the table, and its × stops holding it.
     const held = !items.length;
+    const canDelete = !isDetailsGroup(name) && (held || items.length > 0);
     return `<article class="spec-card${collapsed ? " collapsed" : ""}${held ? " held" : ""}${details ? " details" : ""}" data-spec-name="${esc(name)}">
-      <div class="spec-card-head">${grip}${head}<span class="count">${items.length} item${items.length === 1 ? "" : "s"}</span><button type="button" class="icon-button spec-rename" data-spec-rename="${esc(name)}" aria-label="Rename the ${label} ${esc(name)}" title="Rename this ${label}">✎</button>${held ? `<button type="button" class="icon-button spec-discard" data-spec-discard="${esc(name)}" aria-label="Remove the empty ${label} ${esc(name)}" title="Remove this empty ${label}">×</button>` : ""}<span class="group-total">${total ? money(total) : ""}</span></div>
+      <div class="spec-card-head">${grip}${head}<span class="count">${items.length} item${items.length === 1 ? "" : "s"}</span><button type="button" class="icon-button spec-rename" data-spec-rename="${esc(name)}" aria-label="Rename the ${label} ${esc(name)}" title="Rename this ${label}">✎</button>${held ? `<button type="button" class="icon-button spec-discard" data-spec-discard="${esc(name)}" aria-label="Remove the empty ${label} ${esc(name)}" title="Remove this empty ${label}">×</button>` : ""}${canDelete && !held ? `<button type="button" class="icon-button spec-delete-group" data-spec-delete-group="${esc(name)}" aria-label="Delete the ${label} ${esc(name)}" title="Delete this ${label}">🗑</button>` : ""}<span class="group-total">${total ? money(total) : ""}</span></div>
       <div class="spec-body">${held
         ? `<p class="spec-card-note">Nothing in this ${label} yet, so it is only on this screen. Drag the card by its grip to place it, then add a line item below — or drag one in from another card — and the workspace keeps it there.</p>`
         : details
@@ -904,6 +905,63 @@ async function renameSpecGroup(from, to) {
                   () => rows.every((row) => projectRows().some((live) => live._row === row._row)));
     await refresh();
     toast(`${rows.length} line item${rows.length === 1 ? "" : "s"} now under “${to}”.`);
+  } finally { setBusy(false); }
+}
+
+async function deleteSpecGroup(name) {
+  const field = state.specGroup;
+  const label = groupLabel();
+  const belongs = (row) => (row[field] || specPlaceholder()) === name;
+  const rows = projectRows().filter(belongs);
+
+  // For empty/held groups, just remove from state
+  const held = !rows.length && heldGroups().find((g) => g.name === name);
+  if (held) {
+    state.specHeld = state.specHeld.filter((h) =>
+      !(h.field === field && h.project === state.project && h.name === name));
+    renderSpec();
+    toast(`Removed empty ${label} “${name}”.`);
+    return;
+  }
+
+  if (!rows.length) { renderSpec(); return; }
+
+  // For groups with line items, ask what to do
+  const choice = confirm(`Delete the ${label} “${name}” and all ${rows.length} line item${rows.length === 1 ? "" : "s"} in it?\n\nClick OK to delete all, or Cancel to move them to another ${label}.`);
+
+  if (!choice) {
+    // Offer to move to another group
+    const otherGroups = specGroups(projectRows()).filter(([heading]) => heading !== name && !isDetailsGroup(heading));
+    if (otherGroups.length === 0) {
+      toast(`Cannot delete ${label} with line items and no other ${label}s to move them to.`, true);
+      return;
+    }
+    const targetName = prompt(`Move ${rows.length} line item${rows.length === 1 ? "" : "s"} to which ${label}?\n\nAvailable: ${otherGroups.map(([h]) => h).join(", ")}`);
+    if (!targetName) { renderSpec(); return; }
+    const targetGroup = otherGroups.find(([h]) => h === targetName);
+    if (!targetGroup) { toast(`Invalid ${label} name.`, true); return; }
+
+    // Move rows to the target group
+    const value = targetName === specPlaceholder() ? "" : targetName;
+    const batch = Object.fromEntries(rows.map((row) => [row._row, { [field]: value }]));
+    setBusy(true, `Moving line items to ${targetName}…`);
+    try {
+      await persist("/api/selections", { batch },
+                    () => rows.every((row) => projectRows().some((live) => live._row === row._row)));
+      await refresh();
+      toast(`${rows.length} line item${rows.length === 1 ? "" : "s"} moved to “${targetName}”.`);
+    } finally { setBusy(false); }
+    return;
+  }
+
+  // Delete all line items in the group
+  const batch = Object.fromEntries(rows.map((row) => [row._row, { _delete: true }]));
+  setBusy(true, `Deleting ${label} ${name}…`);
+  try {
+    await persist("/api/selections", { batch },
+                  () => rows.every((row) => projectRows().some((live) => live._row === row._row)));
+    await refresh();
+    toast(`Deleted ${label} “${name}” and ${rows.length} line item${rows.length === 1 ? "" : "s"}.`);
   } finally { setBusy(false); }
 }
 
@@ -1718,6 +1776,9 @@ document.addEventListener("click", (event) => {
     state.focusSelector = "#spec-groups .group-rename";
     renderSpec();
     restoreFocus();
+  }
+  if (button.dataset.specDeleteGroup !== undefined) {
+    deleteSpecGroup(button.dataset.specDeleteGroup);
   }
   if (button.dataset.linkEdit !== undefined) {
     const row = Number(button.dataset.linkEdit);
