@@ -1408,12 +1408,28 @@ def spec_details(items, width, hidden):
     return Table(data, colWidths=widths, style=TableStyle(style))
 
 
-def spec_notes_block(width, pad_x, fillable):
-    """Individual notes block for the editable spec sheet - allows 500 characters of free text."""
+def spec_notes_value(project):
+    """The project's saved Notes custom field, which the spec portal's NOTES card edits
+    and this sheet's Individual Notes box prints back - capped at the field's own limit."""
+    fields = project.get("custom_fields")
+    if fields is None:
+        raw = project.get("Custom Fields")
+        try:
+            fields = json.loads(raw) if raw else []
+        except (ValueError, TypeError):
+            fields = []
+    for field in fields or []:
+        if isinstance(field, dict) and str(field.get("name", "")).strip().casefold() == "notes":
+            return clean(field.get("value", ""))[:300]
+    return ""
+
+
+def spec_notes_block(width, pad_x, fillable, value=""):
+    """Individual notes block for the editable spec sheet - allows 300 characters of free text."""
     # Create a table with a single cell for the notes field
     notes_field = SpecFieldCell(
         name="Individual Notes",
-        value="",
+        value=value,
         room=width - 2 * pad_x,
         size=9,
         fillable=fillable
@@ -1460,10 +1476,13 @@ def build_spec(pid, project, rows, output_dir=None, hidden=(), group="Room / Are
                                 rule=SHEET["rule"], track=SPEC_HEADING_TRACK)
                   if section else [block])
 
-    # Add individual notes block at the end (editable copy only)
-    if fillable:
+    # The notes block closes the sheet: always on the editable copy so there is a box to
+    # type into, and on the locked copy only when the project has notes saved, printed
+    # as plain text like every other value on that page.
+    notes = spec_notes_value(project)
+    if fillable or notes:
         story.append(Spacer(0, SECTION_GAP))
-        notes_block = spec_notes_block(page.content_w, page.pad_x, fillable)
+        notes_block = spec_notes_block(page.content_w, page.pad_x, fillable, notes)
         story += section_block("NOTES", notes_block, page.content_w, page.body_top - BODY_BOTTOM,
                               rule=SHEET["rule"], track=SPEC_HEADING_TRACK)
 

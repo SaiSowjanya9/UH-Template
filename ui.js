@@ -7,7 +7,7 @@ const state = { data: null, project: "", view: "selections", page: 0, busy: fals
                 specPending: new Map(),
                 specRename: null,
                 specHeld: [], specNaming: false,
-                specLinkEdit: new Set() };
+                specLinkEdit: new Set(), specNotesDraft: null };
 // The spec sheet's group-by chips: by room, as it opens, or by category. A line item with nothing
 // in that column sits under a placeholder heading, which is a label rather than a stored value.
 const specPlaceholder = () => (state.specGroup === "Section" ? "Other" : "Unassigned");
@@ -491,9 +491,26 @@ function renderSpec() {
   // already moved on, and putting focus back on the finished cell would steal it.
   const activeSel = captureActiveSpecEdit();
   if (activeSel) state.focusSelector = activeSel;
+  // The notes box is not a line-item cell, so it keeps its own draft the same way: a poll
+  // landing mid-sentence must not wipe what is being typed.
+  if (document.activeElement?.classList?.contains("spec-notes")) {
+    state.specNotesDraft = { project: state.project, value: document.activeElement.value };
+    state.focusSelector = "#spec-groups .spec-notes";
+  }
   document.querySelectorAll("#spec-view .chip").forEach((chip) => chip.classList.toggle("active", chip.dataset.group === state.specGroup));
   const query = $("spec-filter").value.trim().toLowerCase();
   const all = projectRows();
+  const project = selectedProject();
+  // The NOTES card at the foot of the sheet is the portal's copy of the PDF's notes block:
+  // it saves to the project's "Notes" custom field, which the editable spec-sheet PDF
+  // prints back into its Individual Notes box.
+  const notesField = (project?.custom_fields || []).find((field) => field.name === "Notes");
+  const draft = state.specNotesDraft?.project === state.project ? state.specNotesDraft.value : null;
+  const notesValue = draft !== null ? draft : (notesField?.value || "");
+  const notesCard = project ? `<article class="spec-card spec-notes-card">
+      <div class="spec-card-head"><h3>Notes</h3></div>
+      <div class="spec-body"><textarea class="spec-notes" rows="4" maxlength="300" placeholder="Notes for this specification — up to 300 characters" aria-label="Specification notes">${esc(notesValue)}</textarea></div>
+    </article>` : "";
   // A held heading that line items now name belongs to the workspace, so stop holding it.
   const named = new Set(all.map((r) => String(r[state.specGroup] || specPlaceholder()).trim()));
   state.specHeld = state.specHeld.filter((held) =>
@@ -512,7 +529,7 @@ function renderSpec() {
   $("spec-add-group").textContent = `+ Add ${groupLabel()}`;
   $("spec-add-group").disabled = !selectedProject() || state.busy;
   if (!all.length && !heldGroups().length && !state.specNaming) {
-    $("spec-groups").innerHTML = '<div class="empty-state"><div class="empty-icon">▤</div><h3>Nothing specified yet</h3><p>Add your first line item to start building this home’s specification.</p></div>';
+    $("spec-groups").innerHTML = '<div class="empty-state"><div class="empty-icon">▤</div><h3>Nothing specified yet</h3><p>Add your first line item to start building this home’s specification.</p></div>' + notesCard;
     $("spec-total").textContent = "—";
     specSaveUI();
     return;
@@ -569,7 +586,7 @@ function renderSpec() {
           : `<table class="spec-table">${specColgroup()}<thead><tr><th class="drag-col"><span class="sr-only">Reorder</span></th>${SPEC_COLUMNS.map((c) => `<th${c.number ? ' class="num"' : ""}><span class="th-label" title="${esc(c.label)}">${c.label}</span><button type="button" class="col-grip" data-grip="${esc(c.field)}" title="Drag to set the width of this column, double-click to reset it" aria-label="Set the width of the ${esc(c.label)} column"></button></th>`).join("")}<th><span class="sr-only">Actions</span></th></tr></thead><tbody>${body}</tbody></table>`}</div>
       <div class="spec-foot"><button class="text-button" data-spec-add="${esc(name)}">+ Add to ${esc(name)}</button></div>
     </article>`;
-  }).join("") + (state.specNaming ? namingCard() : "");
+  }).join("") + (state.specNaming ? namingCard() : "") + notesCard;
   applySpecWidths();
   fitCells(document.querySelectorAll("#spec-groups textarea.cell"));
   const grand = rows.reduce((sum, r) => sum + lineTotal(r), 0);
@@ -1000,6 +1017,29 @@ async function saveProjectCustom(input) {
   state.focusSelector = `[data-custom-index="${index}"][data-custom-key="${key}"]`;
   await persist("/api/projects", { values: { "Project ID": project["Project ID"] }, custom_fields: fields },
                 () => !!selectedProject());
+  await refresh();
+  toast("Saved.");
+}
+
+// The spec sheet's NOTES card saves to the project's "Notes" custom field - the same value
+// the editable PDF prints into its Individual Notes box - so the portal and the download
+// always carry the same words.
+async function saveSpecNotes(input) {
+  const project = selectedProject();
+  if (!project) return;
+  const value = input.value.trim();
+  const fields = (project.custom_fields || []).map((field) => ({ ...field }));
+  const at = fields.findIndex((field) => field.name === "Notes");
+  if ((at >= 0 ? fields[at].value.trim() : "") === value) { state.specNotesDraft = null; return; }
+  if (value) {
+    if (at >= 0) fields[at].value = value;
+    else fields.push({ name: "Notes", value });
+  } else if (at >= 0) fields.splice(at, 1);
+  else { state.specNotesDraft = null; return; }
+  state.focusSelector = "#spec-groups .spec-notes";
+  await persist("/api/projects", { values: { "Project ID": project["Project ID"] }, custom_fields: fields },
+                () => !!selectedProject());
+  state.specNotesDraft = null;
   await refresh();
   toast("Saved.");
 }
@@ -1617,6 +1657,11 @@ $("spec-groups").addEventListener("change", (event) => {
   }
   if (event.target.dataset.groupRename !== undefined) {
     action(() => renameSpecGroup(event.target.dataset.groupRename, event.target.value.trim()));
+    return;
+  }
+  if (event.target.classList.contains("spec-notes")) {
+    if (state.busy) return;
+    action(() => saveSpecNotes(event.target));
     return;
   }
   if (!event.target.classList.contains("cell")) return;

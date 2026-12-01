@@ -644,7 +644,7 @@ def spec_export_rows():
     project_id = common.clean(request.args.get("project"))
     with store.lock:
         wb, _ = store.snapshot()
-        project = next((p for p in records(wb, "Projects") if p["Project ID"] == project_id), None)
+        project = next((p for p in detailed_records(wb, "Projects") if p["Project ID"] == project_id), None)
         if not project:
             raise ValidationError("Choose a valid project.")
         rows = [r for r in records(wb, "Selections") if r["Project ID"] == project_id]
