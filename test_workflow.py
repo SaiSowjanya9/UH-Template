@@ -786,8 +786,8 @@ class AppTests(unittest.TestCase):
         blue over every form field it finds and nothing in the file can turn that off -
         a sheet to read has to carry no fields at all. Both carry every line item, and the
         editable one says what it is in its name, because it no longer looks like the copy
-        to send: its cells open three lines deep so a value can be typed on to a second and
-        a third, which the locked copy spends no paper on. Word and the CSV have no choice.
+        to send: its cells open eight lines deep so a value can be typed well past a
+        sentence, which the locked copy spends no paper on. Word and the CSV have no choice.
         """
         from pypdf import PdfReader
         pid = self.state()["projects"][0]["Project ID"]
@@ -1414,6 +1414,9 @@ class ScheduleTests(unittest.TestCase):
                 # typing into a box wraps inside it too, rather than running off the side
                 self.assertTrue(int(field.get("/Ff", 0)) & 1 << 12,
                                 f"a box on the {name} sheet does not wrap what is typed into it")
+                self.assertGreaterEqual(
+                    y1 - y0, build_lookbook.spec_field_height(8) - 0.01,
+                    f"a box on the {name} sheet opens with less than eight lines of room")
                 for line in lines:
                     self.assertLessEqual(
                         pdfmetrics.stringWidth(line, build_lookbook.SPEC_FORM_FONT, 9),

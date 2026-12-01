@@ -201,12 +201,12 @@ SPEC_FIELD_DESCENT = 0.22            # and the room it leaves below the last lin
 # Every box on the editable copy opens with this many lines in it, whatever its value needs.
 # A field cannot grow once the file is written - a reader wraps what is typed into it and
 # then clips it at the box's edge, so a sentence typed into a cell cut off after its first
-# line and the rest was there to scroll to and nowhere to see. Three lines is the room asked
-# for: a value runs on to a second line and a third inside the column it belongs to, at the
+# line and the rest was there to scroll to and nowhere to see. Eight lines is the room asked
+# for: a value runs on through most spec entries inside the column it belongs to, at the
 # sheet's own size rather than shrunk to fit - auto-sized fields fit a long value by shrinking
 # it to about 5pt, and blow a short one up to 14. It is the working copy that pays for the
 # room: the locked copy keeps every box at its own lines and stays the dense one to print.
-SPEC_FIELD_MIN_LINES = 3
+SPEC_FIELD_MIN_LINES = 8
 # Typographic punctuation → WinAnsi-safe equivalents for form field values.
 SPEC_SAFE_CHARS = {0x2013: "-", 0x2014: "-", 0x2018: "'", 0x2019: "'", 0x201C: '"',
                    0x201D: '"', 0x2026: "...", 0x00A0: " "}
