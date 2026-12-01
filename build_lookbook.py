@@ -243,24 +243,33 @@ def spec_field_lines(value, room, size=9):
     half inside its box and half over the one next door. Wrapping here instead lets
     the box grow and keeps every character where it belongs. A single word wider than
     the whole box is cut where it stops fitting, which the column widths make a last
-    resort rather than a habit.
+    resort rather than a habit. A line break in the value is a hard break - each
+    paragraph wraps on its own, so a notes block keeps the shape it was typed in.
     """
     fits = lambda text: pdfmetrics.stringWidth(text, SPEC_FORM_FONT, size) <= room
-    words = value.split()
-    if not words or room < size:      # no value, or no room to lay one out in
-        return [" ".join(words)] if words else []
+    if not value.strip():
+        return []
+    if room < size:      # no room to lay one out in
+        return [" ".join(value.split())]
     lines = []
-    for word in words:
-        while word and not fits(word):
-            cut = next((i for i in range(1, len(word)) if not fits(word[:i + 1])), len(word))
-            lines.append(word[:cut])
-            word = word[cut:]
-        if not word:
+    for paragraph in value.split("\n"):
+        words = paragraph.split()
+        if not words:
+            lines.append("")
             continue
-        if lines and fits(f"{lines[-1]} {word}"):
-            lines[-1] = f"{lines[-1]} {word}"
-        else:
-            lines.append(word)
+        wrapped = []
+        for word in words:
+            while word and not fits(word):
+                cut = next((i for i in range(1, len(word)) if not fits(word[:i + 1])), len(word))
+                wrapped.append(word[:cut])
+                word = word[cut:]
+            if not word:
+                continue
+            if wrapped and fits(f"{wrapped[-1]} {word}"):
+                wrapped[-1] = f"{wrapped[-1]} {word}"
+            else:
+                wrapped.append(word)
+        lines.extend(wrapped)
     return lines
 
 
@@ -330,9 +339,6 @@ class SpecFieldCell(Flowable):
             "borderColor": SPEC_FIELD_BOX, "borderWidth": SPEC_FIELD_BW, "relative": True,
             "fieldFlags": "doNotSpellCheck multiline"
         }
-        # Add character limit for notes field (300 chars)
-        if self.name == "Individual Notes":
-            field_kwargs["maxlen"] = 300
         self.canv.acroForm.textfield(**field_kwargs)
 
 
@@ -1410,7 +1416,7 @@ def spec_details(items, width, hidden):
 
 def spec_notes_value(project):
     """The project's saved Notes custom field, which the spec portal's NOTES card edits
-    and this sheet's Individual Notes box prints back - capped at the field's own limit."""
+    and this sheet's Individual Notes box prints back - saved whole, never truncated."""
     fields = project.get("custom_fields")
     if fields is None:
         raw = project.get("Custom Fields")
@@ -1420,12 +1426,12 @@ def spec_notes_value(project):
             fields = []
     for field in fields or []:
         if isinstance(field, dict) and str(field.get("name", "")).strip().casefold() == "notes":
-            return clean(field.get("value", ""))[:300]
+            return clean(field.get("value", ""))
     return ""
 
 
 def spec_notes_block(width, pad_x, fillable, value=""):
-    """Individual notes block for the editable spec sheet - allows 300 characters of free text."""
+    """Individual notes block for the spec sheet - as many lines as the saved text needs."""
     # Create a table with a single cell for the notes field
     notes_field = SpecFieldCell(
         name="Individual Notes",
@@ -1434,9 +1440,11 @@ def spec_notes_block(width, pad_x, fillable, value=""):
         size=9,
         fillable=fillable
     )
-    # Reserve space for 11 lines (within test range, ~275 chars at ~25 chars per line)
-    # This provides adequate space while staying within the test's line count range
-    notes_field.height = spec_field_height(11, 9)
+    # The box is as deep as its lines: the editable copy keeps eleven lines of empty room
+    # to type into whatever is saved, and every line beyond that - or every line the
+    # locked copy prints - is room the block grows to hold rather than clip.
+    notes_field.height = spec_field_height(
+        max(len(notes_field.lines), 11 if fillable else 1), 9)
 
     # Create a table to hold the notes field
     data = [[notes_field]]

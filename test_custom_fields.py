@@ -80,7 +80,7 @@ class CustomFieldTests(unittest.TestCase):
     def test_invalid_fields_do_not_change_workspace(self):
         project = self.state()["projects"][0]["Project ID"]
         invalid = [[{"name": "", "value": "x"}], [{"name": "Name", "value": "x"}, {"name": " name ", "value": "y"}],
-                   [{"name": "Project ID", "value": "x"}], [{"name": "Long", "value": "x" * 2001}],
+                   [{"name": "Project ID", "value": "x"}], [{"name": "Long", "value": "x" * 4001}],
                    [{"name": "Broken", "value": {"nested": 1}}], "not a list", [{"name": "X", "value": "\u0000"}]]
         for fields in invalid:
             before = self.path.read_bytes()

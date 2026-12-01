@@ -255,8 +255,8 @@ def validate_custom_fields(fields, reserved=()):
         name, value = checked["name"], checked["value"]
         if not name or len(name) > 80 or "\n" in name or "\r" in name:
             raise ValidationError("Field names must contain 1–80 characters on one line.")
-        if len(value) > 2000:
-            raise ValidationError("A custom field value cannot exceed 2,000 characters.")
+        if len(value) > 4000:
+            raise ValidationError("A custom field value cannot exceed 4,000 characters.")
         if name.casefold() in names or name.casefold() in protected:
             raise ValidationError(f"Field name '{name}' is duplicated or already used by a standard field.")
         names.add(name.casefold())

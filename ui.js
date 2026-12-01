@@ -222,7 +222,7 @@ function render() {
         `<input class="cell" data-project-field="${esc(name)}" type="${date ? "date" : "text"}" value="${esc(value)}" maxlength="4000" placeholder="Not provided">`);
     }).join("") + custom.map((field, index) => entry(
       `<dt><input class="cell cell-label" data-custom-index="${index}" data-custom-key="name" value="${esc(field.name)}" maxlength="80" aria-label="Field name"></dt>`,
-      `<input class="cell" data-custom-index="${index}" data-custom-key="value" value="${esc(field.value)}" maxlength="2000" placeholder="Not provided" aria-label="${esc(field.name)}">`, true)).join("");
+      `<input class="cell" data-custom-index="${index}" data-custom-key="value" value="${esc(field.value)}" maxlength="4000" placeholder="Not provided" aria-label="${esc(field.name)}">`, true)).join("");
     }
     $("project-custom-empty").hidden = custom.length > 0;
   } else {
@@ -509,7 +509,7 @@ function renderSpec() {
   const notesValue = draft !== null ? draft : (notesField?.value || "");
   const notesCard = project ? `<article class="spec-card spec-notes-card">
       <div class="spec-card-head"><h3>Notes</h3></div>
-      <div class="spec-body"><textarea class="spec-notes" rows="4" maxlength="300" placeholder="Notes for this specification — up to 300 characters" aria-label="Specification notes">${esc(notesValue)}</textarea></div>
+      <div class="spec-body"><textarea class="spec-notes" rows="4" placeholder="Notes for this specification" aria-label="Specification notes">${esc(notesValue)}</textarea></div>
     </article>` : "";
   // A held heading that line items now name belongs to the workspace, so stop holding it.
   const named = new Set(all.map((r) => String(r[state.specGroup] || specPlaceholder()).trim()));
