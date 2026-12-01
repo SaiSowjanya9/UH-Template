@@ -242,7 +242,7 @@ function render() {
   }
   const priced = rows.filter((r) => Number(r["Unit Price"]) > 0);
   const budget = priced.reduce((sum, r) => sum + lineTotal(r), 0);
-  $("stats").innerHTML = [["Total selections", rows.length, `${new Set(rows.map((r) => r.Section || "Other")).size} categories`], ["Product links", linked, `of ${rows.length} with a product page`], ["Priced total", budget.toLocaleString(undefined, { maximumFractionDigits: 0 }), `${priced.length} of ${rows.length} priced`]].map(([label, value, note]) => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value"><strong>${value}</strong><span>${note}</span></div></div>`).join("");
+  $("stats").innerHTML = [["Total selections", rows.length, `${new Set(rows.map((r) => String(r.Section || "Other").trim())).size} categories`], ["Product links", linked, `of ${rows.length} with a product page`], ["Priced total", budget.toLocaleString(undefined, { maximumFractionDigits: 0 }), `${priced.length} of ${rows.length} priced`]].map(([label, value, note]) => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value"><strong>${value}</strong><span>${note}</span></div></div>`).join("");
   $("page-title").textContent = names[state.view];
   // the spec sheet is the standard specification, so it is not labelled with one project
   $("breadcrumb-name").textContent = project && !["manufacturers", "spec", "catalog"].includes(state.view)
@@ -256,9 +256,9 @@ function render() {
   document.querySelectorAll(".view").forEach((view) => { view.hidden = view.id !== `${state.view}-view`; });
   $("add-selection").disabled = !project || state.busy;
   const oldSection = $("section-filter").value, oldLocation = $("location-filter").value;
-  $("section-filter").innerHTML = '<option value="">All categories</option>' + [...new Set([...data.sections, ...rows.map((r) => r.Section).filter(Boolean)])].map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  $("section-filter").innerHTML = '<option value="">All categories</option>' + [...new Set([...data.sections, ...rows.map((r) => String(r.Section || "").trim()).filter(Boolean)])].map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
   $("section-filter").value = oldSection;
-  $("location-filter").innerHTML = '<option value="">All locations</option>' + [...new Set([...(data.locations || []), ...rows.map((r) => r.Location).filter(Boolean)])].map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  $("location-filter").innerHTML = '<option value="">All locations</option>' + [...new Set([...(data.locations || []), ...rows.map((r) => String(r.Location || "").trim()).filter(Boolean)])].map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
   $("location-filter").value = oldLocation;
   renderTable();
   renderSpec();
@@ -270,7 +270,7 @@ function render() {
 
 function renderTable() {
   const query = $("search").value.trim().toLowerCase(), category = $("section-filter").value, location = $("location-filter").value;
-  const rows = projectRows().filter((r) => (!category || r.Section === category) && (!location || r.Location === location) && (!query || [r.Item, r.Manufacturer, r["Model #"], r["Room / Area"], r["Finish / Color"], r.Location, ...(r.custom_fields || []).flatMap((field) => [field.name, field.value])].join(" ").toLowerCase().includes(query)));
+  const rows = projectRows().filter((r) => (!category || String(r.Section || "").trim() === category) && (!location || String(r.Location || "").trim() === location) && (!query || [r.Item, r.Manufacturer, r["Model #"], r["Room / Area"], r["Finish / Color"], r.Location, ...(r.custom_fields || []).flatMap((field) => [field.name, field.value])].join(" ").toLowerCase().includes(query)));
   state.page = Math.min(state.page, Math.max(0, Math.ceil(rows.length / 50) - 1));
   const start = state.page * 50;
   $("selection-rows").innerHTML = rows.slice(start, start + 50).map((r) => `<tr><td><div class="item-cell">${thumb(r)}<div><strong>${esc(r.Item || "Untitled selection")}</strong><small class="item-meta">${r.Location ? `<span class="meta-chip meta-location">${esc(r.Location)}</span>` : ""}${r.Section ? `<span class="meta-chip meta-section">${esc(r.Section)}</span>` : ""}${r["Room / Area"] ? `<span class="meta-room">${esc(r["Room / Area"])}</span>` : ""}${r["Include in Lookbook"].toLowerCase() === "no" ? '<span class="meta-room">· Hidden</span>' : ""}</small>${selectionDetails(r)}</div></div></td><td><strong>${esc(r.Manufacturer || "Manufacturer pending")}</strong><small>${esc(r["Model #"] || "Model pending")}</small></td><td><strong>${esc(r["Finish / Color"] || "—")}</strong><small>${qtyUnit(r) ? `Qty: ${esc(qtyUnit(r))}` : "Quantity not set"}</small></td><td>${isUrl(r["Product URL"]) ? `<a class="product-link" href="${esc(fixUrl(r["Product URL"]))}" target="_blank" rel="noopener noreferrer" title="${esc(fixUrl(r["Product URL"]))}">Link</a>` : '<span class="muted">Not linked</span>'}</td><td>${r["Client Status"] ? `<span class="status">${esc(r["Client Status"])}</span>` : ""}</td><td><button class="row-action" data-edit="${r._row}" aria-label="Edit ${esc(r.Item)}">Edit ↗</button></td></tr>`).join("");
@@ -369,8 +369,8 @@ function specGroups(rows) {
   // in a room or a category; everything else is grouped by the column the chip names.
   const details = rows.filter(isDetailsRow), lines = rows.filter((row) => !isDetailsRow(row));
   if (details.length) groups.set(DETAILS_GROUP, details);
-  for (const row of lines) groups.set(row[key] || placeholder, []);
-  for (const row of lines) groups.get(row[key] || placeholder).push(row);
+  for (const row of lines) groups.set(String(row[key] || placeholder).trim(), []);
+  for (const row of lines) groups.get(String(row[key] || placeholder).trim()).push(row);
   // A heading held in the browser has no line items yet, so it joins the sheet as an empty group;
   // once a line item names it, the workspace is what puts it on screen. A card somebody dragged
   // into place remembers the heading it follows - null says it leads the sheet - and a held
@@ -495,7 +495,7 @@ function renderSpec() {
   const query = $("spec-filter").value.trim().toLowerCase();
   const all = projectRows();
   // A held heading that line items now name belongs to the workspace, so stop holding it.
-  const named = new Set(all.map((r) => r[state.specGroup] || specPlaceholder()));
+  const named = new Set(all.map((r) => String(r[state.specGroup] || specPlaceholder()).trim()));
   state.specHeld = state.specHeld.filter((held) =>
     !(held.field === state.specGroup && held.project === state.project && named.has(held.name)));
   const rows = all.filter((r) => !query || [r.Item, r.Manufacturer, r["Model #"], r["Finish / Color"], r["Size / Configuration"], r["Room / Area"], r.Section, r.Location, r["Client Notes"]].join(" ").toLowerCase().includes(query));
