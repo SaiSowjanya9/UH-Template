@@ -126,6 +126,7 @@ SPEC_CELL_STYLE = style("spec_cell", 9, 13, C["body"])
 SPEC_NOTE_STYLE = style("spec_note", 8, 10.5, C["muted"])
 
 SPEC_TITLE = "Spec Sheet"
+SPEC_HEADING = "Exterior Material & Finish Selections"
 # The printed spec sheet mirrors the app's spec-sheet table, column for column, so the
 # download carries exactly the line items and headings on screen. The grouping field becomes
 # the heading; the row's Section and the lookbook flag print as notes under the item name,
@@ -953,7 +954,7 @@ def furniture(canvas, doc, title, draft, landscape=False, sheet=False):
     if not logo_width:
         place(canvas, M, page_h - 54, CFG["company_name"], FONT_BB, 13, C["dark"])
         logo_width = pdfmetrics.stringWidth(CFG["company_name"], FONT_BB, 13)
-    eyebrow = clean(CFG.get("tagline", "Finish Schedule")).upper()
+    eyebrow = (SPEC_TITLE if sheet else clean(CFG.get("tagline", "Finish Schedule"))).upper()
     place(canvas, page_w - M, page_h - 39.6, eyebrow, FONT_BB, 7, C["accent"], "right")
     size, shown = fit(title, FONT_H, 15, content_w - logo_width - 12, minimum=9)   # keep clear of the wordmark
     place(canvas, page_w - M, page_h - 55.44, shown, FONT_H, size, C["dark"], "right")
@@ -1506,7 +1507,7 @@ def build_spec(pid, project, rows, output_dir=None, hidden=(), group="Room / Are
     frame = Frame(M, BODY_BOTTOM, page.content_w, page.body_top - BODY_BOTTOM, 0, 0, 0, 0, id="spec")
     doc.addPageTemplates([PageTemplate("spec", [frame],
                                        onPage=lambda canvas, document: furniture(canvas, document,
-                                                                                 SPEC_TITLE, False,
+                                                                                 SPEC_HEADING, False,
                                                                                  landscape=page.landscape,
                                                                                  sheet=True))])
     doc.build(story)

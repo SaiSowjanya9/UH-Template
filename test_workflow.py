@@ -813,6 +813,9 @@ class AppTests(unittest.TestCase):
             for item in items:
                 self.assertIn(item, text, f"{item} is missing from {asked}")
         locked_text = sheet("")[3]
+        self.assertIn("SPEC SHEET", locked_text)
+        self.assertIn("Exterior Material & Finish Selections", locked_text)
+        self.assertNotIn("FINISH SCHEDULE", locked_text)
         self.assertIn("Spec_Sheet_Landscape.pdf", sheet("")[0].headers["Content-Disposition"])
 
         for query in ("&copy=editable", "&copy=editable&orientation=portrait"):
@@ -1644,7 +1647,7 @@ class ScheduleTests(unittest.TestCase):
         """
         import build_lookbook
         from pypdf import PdfReader
-        furniture = ("FINISH SCHEDULE", "Spec Sheet", "Page", "uhhomes", "sales@", "469-")
+        furniture = ("SPEC SHEET", "Exterior Material & Finish Selections", "Page", "uhhomes", "sales@", "469-")
         rooms = ("AAAAA", "BBBBB")
         def rows(n, room):
             return [{"Item": f"{room}-{i}", "Manufacturer": "Wolf", "Room / Area": room.title()}
