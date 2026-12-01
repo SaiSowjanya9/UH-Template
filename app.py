@@ -338,13 +338,15 @@ def save_project():
             set_custom_fields(wb, "Projects", row, data["custom_fields"])
         seeded = 0
         if not existing:
-            # A new home starts from the standard room-by-room specification.
-            _, template = spec_template.load()
-            spec_template.register_locations(wb, [location for location, _ in template])
-            seeded, _ = spec_template.apply(wb, values["Project ID"], template)
-            from openpyxl.utils import get_column_letter
-            selections = wb["Selections"]
-            selections.auto_filter.ref = f"A1:{get_column_letter(selections.max_column)}{selections.max_row}"
+            # Template seeding disabled - new projects start empty.
+            # To re-enable, uncomment the following lines:
+            # _, template = spec_template.load()
+            # spec_template.register_locations(wb, [location for location, _ in template])
+            # seeded, _ = spec_template.apply(wb, values["Project ID"], template)
+            # from openpyxl.utils import get_column_letter
+            # selections = wb["Selections"]
+            # selections.auto_filter.ref = f"A1:{get_column_letter(selections.max_column)}{selections.max_row}"
+            pass
         detail = (f" (renamed from {old_id}, {moved} line items moved)" if moved
                   else f" (+{seeded} line items)" if seeded else "")
         store.save(wb, revision, f"project {values.get('Project ID')}{detail}")
