@@ -1288,8 +1288,7 @@ def spec_table(items, columns, widths, hidden, pad_x=PAD_X, show_section=True,
     """A repeated-header table of every priced line item, one row per selection.
 
     Every data cell is an editable PDF form field so customers can type directly into the
-    downloaded PDF.  A single Notes row at the end of the section provides space for
-    additional entries.
+    downloaded PDF.
 
     Hairlines run down the column gaps as well as under the rows: eight narrow columns of
     short values, many of them empty, read as one drifting line of text without them. They
@@ -1331,17 +1330,6 @@ def spec_table(items, columns, widths, hidden, pad_x=PAD_X, show_section=True,
             cells[0] = ([cells[0]] if cells[0] != "" else []) + \
                        [Paragraph(escape(note), SPEC_NOTE_STYLE) for note in notes]
         data.append(cells)
-    # A single Notes row at the end of the section for the customer to add data.
-    safe_tag = re.sub(r"[^a-z0-9]+", "_", (section_tag or "all").lower()).strip("_")
-    notes_row = [SpecFieldCell(f"notes_{safe_tag}_{re.sub(r'[^a-z0-9]+', '_', col.lower()).strip('_')}",
-                               "", room, fillable=fillable)
-                 for (col, _), room in zip(columns, field_rooms)]
-    # Label the first cell of the notes row so the customer knows it is for notes: a line
-    # to type into on screen, and on a hard copy the open row the section's last rule closes.
-    first_col = columns[0][0] if columns else "Item"
-    notes_row[0] = SpecFieldCell(f"notes_{safe_tag}_{re.sub(r'[^a-z0-9]+', '_', first_col.lower()).strip('_')}",
-                                 "Notes", field_rooms[0], fillable=fillable)
-    data.append(notes_row)
     return Table(data, colWidths=widths, repeatRows=1, style=TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("VALIGN", (0, 0), (-1, 0), "BOTTOM"),
