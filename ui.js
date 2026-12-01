@@ -1866,7 +1866,7 @@ function updateClipChosen() {
   $("clip-chosen").textContent = clipStep === 1 ? "Step 1 of 3 — choose where it files."
     : clipStep === 3 ? (clipCount() === 1 ? "Step 3 of 3 — review the details, then save."
       : `Step 3 of 3 — one inspiration with ${pictures(clipCount())}, saved under these details.`)
-    : clipTab === "page" ? (picked ? `${pictures(picked)} selected — the first is the cover. Click more, or Continue.` : "Find images, then click every picture of this product.")
+    : clipTab === "page" ? (picked ? `${pictures(picked)} selected — the first is the cover. Click more, or Continue.` : "Select the images you want to save.")
     : clipTab === "image" ? "The image at that address will be saved."
     : (clipFile ? `Ready to upload ${clipFile.name}.` : "Choose an image file to upload.");
   $("clip-save").textContent = clipCount() > 1 ? `Save inspiration (${pictures(clipCount())})` : "Save inspiration";
@@ -1969,7 +1969,7 @@ function showInspected(result, how = "found on") {
     if (!$(id).value) $(id).value = result[key] || "";
   }
   $("clip-page-note").textContent = result.images.length
-    ? `${result.images.length} image${result.images.length === 1 ? "" : "s"} ${how} ${result.site || "the page"} — click every picture of this product (one or several; they become one inspiration, the first its cover), × away the rest, ⤢ to see one large.`
+    ? `${result.images.length} image${result.images.length === 1 ? "" : "s"} ${how} ${result.site || "the page"} — select the images you want to save (one or several; they become one inspiration, the first its cover), ⤢ to see one large.`
     : "No images could be read from that page. Try the Image address tab with a direct link to the picture.";
   $("clip-page-note").hidden = false;
   renderClipCandidates();
@@ -1989,7 +1989,6 @@ function renderClipCandidates() {
     return `<div class="clip-candidate-box">
       <button type="button" class="clip-candidate ${at < 0 ? "" : "selected"}" data-candidate="${index}" aria-pressed="${at >= 0}" title="${esc(img.alt || img.url)}"><img src="${esc(img.url)}" alt="${esc(img.alt || "Candidate image")}" loading="lazy" referrerpolicy="no-referrer"><span class="clip-candidate-tick" aria-hidden="true">${at < 0 ? "" : at + 1}</span></button>
       <button type="button" class="clip-candidate-zoom" data-preview="${index}" title="See this image large" aria-label="See this image large">⤢</button>
-      <button type="button" class="clip-candidate-x" data-dismiss="${index}" title="Remove this image from the choices" aria-label="Remove this image from the choices">×</button>
     </div>`;
   }).join("");
   $("clip-candidates").querySelectorAll("img").forEach((img) => img.addEventListener("error", () => { img.closest(".clip-candidate-box").hidden = true; }));
@@ -2386,19 +2385,6 @@ function showClipPreview(index) {
 }
 
 $("clip-candidates").addEventListener("click", (event) => {
-  const cross = event.target.closest("[data-dismiss]");
-  if (cross && clipInspected) {
-    const [removed] = clipInspected.images.splice(Number(cross.dataset.dismiss), 1);
-    const kept = clipPicks.indexOf(removed);
-    if (kept >= 0) clipPicks.splice(kept, 1);     // a dropped picture cannot stay on the save list
-    renderClipCandidates();
-    updateClipChosen();
-    if (!clipInspected.images.length) {
-      $("clip-page-note").textContent = "Every image was removed — Find images (or the bookmarklet) brings them back.";
-      $("clip-page-note").hidden = false;
-    }
-    return;
-  }
   const zoom = event.target.closest("[data-preview]");
   if (zoom) { showClipPreview(Number(zoom.dataset.preview)); return; }
   const button = event.target.closest("[data-candidate]");
