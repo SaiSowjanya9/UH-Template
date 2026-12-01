@@ -54,11 +54,11 @@ window.__uhCollect = () => {
   // 3. Labelled rows: spec tables, definition lists, "Label: value" list entries and
   // Twitter's label/data meta pairs. Hidden rows count too — specs live behind tabs.
   const fieldFor = (label) => {
-    if (/^(brand|manufacturer|vendor|made by|designed by)$/.test(label)) return "brand";
-    if (/^(sku|mpn|upc|model|(model|item|part|style|article)\s*(#|no\.?|number))$/.test(label)) return "model";
-    if (/^(colou?r|finish|finish\s*\/\s*colou?r|colou?r\s*\/\s*finish)$/.test(label)) return "finish";
-    if (/^(dimensions?|measurements|size|(overall|assembled|product)\s*(size|dimensions?))$/.test(label)) return "size";
-    if (/^((our|sale|your|list|regular|current)\s+)?price$/.test(label)) return "price";
+    if (/^(brand|manufacturer|vendor|made by|designed by|brand name)$/.test(label)) return "brand";
+    if (/^(sku|mpn|upc|model|(model|item|part|style|article|product|color)\s*(#|no\.?|number|code)|item #|product #|color code)$/.test(label)) return "model";
+    if (/^(colou?r|finish|finish\s*\/\s*colou?r|colou?r\s*\/\s*finish|color code|finish type|surface|texture|shade)$/.test(label)) return "finish";
+    if (/^(dimensions?|measurements|size|(overall|assembled|product|nominal)\s*(size|dimensions?)|nominal size)$/.test(label)) return "size";
+    if (/^((our|sale|your|list|regular|current)\s+)?price$/i.test(label)) return "price";
     return "";
   };
   const dims = {};
@@ -77,13 +77,24 @@ window.__uhCollect = () => {
   for (let i = 1; i <= 6; i += 1) pair(meta(`twitter:label${i}`), meta(`twitter:data${i}`));
   for (const row of document.querySelectorAll("table tr")) {
     const cells = row.querySelectorAll("th, td");
+    // Handle 2-column tables (label: value)
     if (cells.length === 2) pair(cells[0].textContent, cells[1].textContent);
+    // Handle 3+ column tables: look for label patterns in first column and pair with others
+    if (cells.length >= 3) {
+      const label = clean(cells[0].textContent);
+      const field = fieldFor(label);
+      if (field) {
+        // Join all value cells (excluding the label)
+        const values = Array.from(cells).slice(1).map(c => clean(c.textContent)).filter(Boolean).join(" ");
+        if (values) found(field, values);
+      }
+    }
   }
   for (const term of document.querySelectorAll("dl dt")) {
     const value = term.nextElementSibling;
     if (value?.tagName === "DD") pair(term.textContent, value.textContent);
   }
-  for (const line of document.querySelectorAll("li, [class*='spec' i] p, [class*='spec' i] div")) {
+  for (const line of document.querySelectorAll("li, [class*='spec' i] p, [class*='spec' i] div, [class*='detail' i] p, [class*='detail' i] div")) {
     if (line.childElementCount > 2) continue;
     const text = clean(line.textContent);
     const split = text.length <= 160 && text.match(/^([^:：]{1,40})[:：]\s*(\S.*)$/);
@@ -106,8 +117,8 @@ window.__uhCollect = () => {
   }
 
   // 5. The description: the page's own summary first, then what the product node or a
-  // description block offers.
-  const block = document.querySelector('[class*="product-desc" i] p, [id*="description" i] p, [class*="description" i] p');
+  // description block offers. Look in more places for product descriptions.
+  const block = document.querySelector('[class*="product-desc" i] p, [id*="description" i] p, [class*="description" i] p, [class*="product" i] p, [class*="overview" i] p');
   const description = (meta("og:description") || meta("description") || product.description
                        || clean(block?.textContent)).slice(0, LIMITS.description);
 

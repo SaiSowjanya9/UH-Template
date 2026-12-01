@@ -546,8 +546,8 @@ def product_info(meta, ld_scripts, micro=None):
                 images.append(clean(entry))
     fallbacks = {"price": ("product:price:amount", "og:price:amount"),
                  "brand": ("product:brand", "og:brand"),
-                 "model": ("product:retailer_part_no", "product:mfr_part_no"),
-                 "finish": ("product:color",), "size": ("product:size",)}
+                 "model": ("product:retailer_part_no", "product:mfr_part_no", "product:sku"),
+                 "finish": ("product:color", "product:finish"), "size": ("product:size", "product:dimensions")}
     for key, names in fallbacks.items():
         info[key] = info[key] or clean(next((meta[n] for n in names if meta.get(n)), ""))
     # Microdata (itemprop) is the last resort, for pages with neither JSON-LD nor og tags.
