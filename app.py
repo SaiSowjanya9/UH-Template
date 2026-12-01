@@ -456,7 +456,7 @@ def merge_selection(old, values, row=None):
 @app.post("/api/selections")
 def save_selection():
     data = payload()
-    values = {} if data.get("batch") else validate_values(data.get("values"), SELECTION_FIELDS + OPTIONAL_SELECTION_FIELDS)
+    values = {} if data.get("batch") or data.get("delete") else validate_values(data.get("values"), SELECTION_FIELDS + OPTIONAL_SELECTION_FIELDS)
     with store.lock:
         wb, revision = current(data)
         sheet = common.Sheet(wb["Selections"])
