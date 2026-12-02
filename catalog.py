@@ -539,9 +539,27 @@ def product_info(meta, ld_scripts, micro=None):
             currency = clean(offers.get("priceCurrency"))
         info["title"] = info["title"] or name_of(product.get("name"))
         info["brand"] = info["brand"] or name_of(product.get("brand"))
+        # Also check manufacturer as brand fallback in JSON-LD
+        info["brand"] = info["brand"] or name_of(product.get("manufacturer"))
         info["model"] = info["model"] or clean(product.get("sku") or product.get("mpn")) or name_of(product.get("model"))
         info["finish"] = info["finish"] or name_of(product.get("color"))
+        # Check color variations for finish
+        if not info["finish"] and product.get("color"):
+            colors = product.get("color")
+            if isinstance(colors, list):
+                info["finish"] = ", ".join(name_of(c) for c in colors[:3])
+            else:
+                info["finish"] = name_of(colors)
         info["size"] = info["size"] or name_of(product.get("size"))
+        # Also check dimensions as size fallback
+        if not info["size"]:
+            dims = product.get("dimensions")
+            if isinstance(dims, dict):
+                parts = [clean(dims.get(k)) for k in ("width", "height", "depth", "length") if dims.get(k)]
+                if parts:
+                    info["size"] = " x ".join(parts)[:200]
+            elif isinstance(dims, str):
+                info["size"] = clean(dims)[:200]
         image = product.get("image")
         for entry in (image if isinstance(image, list) else [image]):
             if isinstance(entry, dict):
@@ -549,14 +567,14 @@ def product_info(meta, ld_scripts, micro=None):
             if isinstance(entry, str) and clean(entry):
                 images.append(clean(entry))
     fallbacks = {"price": ("product:price:amount", "og:price:amount"),
-                 "brand": ("product:brand", "og:brand"),
+                 "brand": ("product:brand", "og:brand", "og:site_name", "twitter:site"),
                  "model": ("product:retailer_part_no", "product:mfr_part_no", "product:sku"),
-                 "finish": ("product:color", "product:finish"), "size": ("product:size", "product:dimensions")}
+                 "finish": ("product:color", "product:finish", "og:color"), "size": ("product:size", "product:dimensions", "og:dimensions")}
     for key, names in fallbacks.items():
         info[key] = info[key] or clean(next((meta[n] for n in names if meta.get(n)), ""))
     # Microdata (itemprop) is the last resort, for pages with neither JSON-LD nor og tags.
-    micro_keys = {"price": ("price", "lowprice"), "brand": ("brand",), "model": ("sku", "mpn", "model"),
-                  "finish": ("color",), "size": ("size",)}
+    micro_keys = {"price": ("price", "lowprice"), "brand": ("brand", "manufacturer"), "model": ("sku", "mpn", "model"),
+                  "finish": ("color", "finish"), "size": ("size", "dimensions", "width", "height", "length")}
     for key, names in micro_keys.items():
         info[key] = info[key] or clean(next((micro[n] for n in names if micro.get(n)), ""))
     currency = currency or clean(meta.get("product:price:currency") or meta.get("og:price:currency")
