@@ -2233,7 +2233,7 @@ function inspirationHTML(item) {
           <div id="insp-comments">${comments.map((c) => `<div class="insp-comment"><div><strong>${esc(c.Author || "You")}</strong><small> · ${esc(String(c.Created).slice(0, 16).replace("T", " "))}</small><p>${esc(c.Comment)}</p></div>${(!cat().shared_accounts || (c.Author || "").toLowerCase() === user || owner === user) ? `<button type="button" class="text-button" data-comment-delete="${esc(c["Comment ID"])}">Remove</button>` : ""}</div>`).join("") || '<p class="muted">No comments yet.</p>'}</div>
           <div class="clip-url-row"><input id="insp-comment-text" type="text" maxlength="2000" placeholder="Add a comment for the team…" aria-label="Comment"><button type="button" class="button secondary" data-comment-add>Post</button></div>
         </section>
-        <div class="dialog-actions">${editable ? '<button type="button" class="text-button" data-insp-delete>Delete inspiration</button>' : ""}<button type="button" class="button secondary close-dialog">Close</button>${editable ? '<button type="button" class="button primary" data-insp-save>Save changes</button>' : ""}</div>
+        <div class="dialog-actions"><button type="button" class="text-button" data-insp-delete>Delete inspiration</button><button type="button" class="button secondary close-dialog">Close</button>${editable ? '<button type="button" class="button primary" data-insp-save>Save changes</button>' : ""}</div>
       </div>
     </div>`;
 }

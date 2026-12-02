@@ -240,11 +240,15 @@ def save_item(wb, data, user, require_login):
     item = find(rows, "Item ID", clean(data.get("item")))
     if not item:
         raise ValidationError("This inspiration no longer exists. Refresh the page.")
-    editable_collection(wb, item["Collection ID"], user, require_login)
     if data.get("delete"):
+        # Allow deletion of orphaned items (collection deleted but item remains)
+        collection = find(collection_records(wb), "Collection ID", item["Collection ID"])
+        if collection:
+            editable_collection(wb, item["Collection ID"], user, require_login)
+            touch_collection(wb, item["Collection ID"])
         orphans = delete_item_row(wb, item)
-        touch_collection(wb, item["Collection ID"])
         return (f"catalog: delete inspiration {item['Title'] or item['Item ID']}", orphans)
+    editable_collection(wb, item["Collection ID"], user, require_login)
     values = validate_values(data.get("values"), ITEM_EDIT_FIELDS)
     if "Category" in values and values["Category"] and values["Category"] not in CATEGORIES:
         raise ValidationError(f"Category must be one of: {', '.join(CATEGORIES)}.")
