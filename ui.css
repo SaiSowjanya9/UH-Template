@@ -574,6 +574,10 @@ tr.drop-after td { box-shadow:inset 0 -2px 0 var(--gold); }
 @media (max-width:860px) { .insp-layout { grid-template-columns:1fr; } .inspiration-dialog { padding:20px; } }
 @media (max-width:640px) { .catalog-gallery { columns:2 140px; } .collection-strip { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); } .clip-url-row { flex-wrap:wrap; } }
 
+/* Confirm dialog - smaller, centered */
+#confirm-dialog { width:min(400px,calc(100vw - 32px)); padding:24px; }
+#confirm-dialog p { font-size:13px; line-height:1.6; margin:12px 0 20px; color:#4a4028; }
+
 /* Catalog -> project assignment and the tracker's catalog picker */
 .assign-projects { display:grid; gap:4px; max-height:240px; overflow-y:auto; border:1px solid var(--line); border-radius:6px; padding:9px 11px; margin-bottom:14px; }
 .assign-project { display:flex; align-items:center; gap:9px; font-size:13px; color:#4a4028; padding:5px 2px; cursor:pointer; }

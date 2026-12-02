@@ -39,6 +39,16 @@ const selectedProject = () => state.data?.projects.find((p) => p["Project ID"] =
 const projectRows = () => state.data?.selections.filter((r) => r["Project ID"] === state.project) || [];
 let toastTimer;
 let EMBLEM_SVG;
+let confirmResolver = null;
+
+function confirmDialog(title, message) {
+  return new Promise((resolve) => {
+    confirmResolver = resolve;
+    $("confirm-title").textContent = title;
+    $("confirm-message").textContent = message;
+    $("confirm-dialog").showModal();
+  });
+}
 
 function toast(message, error = false) {
   clearTimeout(toastTimer);
@@ -1834,6 +1844,10 @@ document.addEventListener("click", (event) => {
   }
   if (button.dataset.edit) openEditor("selection", projectRows().find((r) => r._row === Number(button.dataset.edit)));
   if (button.dataset.manufacturer !== undefined) openEditor("manufacturer", state.data.manufacturers[Number(button.dataset.manufacturer)]);
+  if (button.id === "confirm-ok") {
+    $("confirm-dialog").close();
+    if (confirmResolver) { confirmResolver(true); confirmResolver = null; }
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -2299,7 +2313,8 @@ async function toggleFavorite(id, fromDialog) {
 async function deleteInspiration() {
   const item = catItem(inspOpen);
   if (!item) return;
-  if (!confirm(`Delete “${item.Title || "this inspiration"}”? This cannot be undone.`)) return;
+  const confirmed = await confirmDialog("Delete inspiration", `Delete "${item.Title || "this inspiration"}"? This cannot be undone.`);
+  if (!confirmed) return;
   await action(async () => {
     await persist("/api/catalog/items", { item: item["Item ID"], delete: true }, () => !!catItem(item["Item ID"]));
     $("inspiration-dialog").close();
