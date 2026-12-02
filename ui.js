@@ -2306,6 +2306,8 @@ async function deleteInspiration() {
     await refresh();
     toast("Inspiration deleted.");
   });
+  // Ensure dialog closes even if deletion fails
+  if ($("inspiration-dialog").open) $("inspiration-dialog").close();
 }
 
 async function setCollectionCover() {
