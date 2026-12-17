@@ -335,7 +335,7 @@ const SPEC_COLUMNS = [
 // written to the workspace. The table is laid out fixed, so a width that has been set is the
 // width that is used; whatever is left over past the last column goes to the actions cell.
 const SPEC_WIDTH_KEY = "uh-spec-widths";
-const SPEC_WIDTH_MIN = 56, SPEC_WIDTH_MAX = 680, SPEC_WIDTH_STEP = 12;
+const SPEC_WIDTH_MIN = 80, SPEC_WIDTH_MAX = 680, SPEC_WIDTH_STEP = 12;
 const SPEC_DRAG_W = 26, SPEC_ACTIONS_W = 104;   // the reorder handle and the actions are not resizable
 const specClamp = (value) => Math.min(SPEC_WIDTH_MAX, Math.max(SPEC_WIDTH_MIN, Math.round(value)));
 const specDefault = (field) => SPEC_COLUMNS.find((c) => c.field === field)?.width || SPEC_WIDTH_MIN;

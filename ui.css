@@ -280,8 +280,8 @@ code { background:#f2eee0; border-radius:3px; padding:2px 4px; font-size:11px; o
    they get, instead of the browser re-dividing the row every time a cell's text changes. The
    table's own min-width is written inline, from the sum of those columns. */
 .spec-table { width:100%; border-collapse:collapse; table-layout:fixed; }
-.spec-table th { position:relative; user-select:none; text-align:left; font-size:11px; letter-spacing:.7px; font-weight:700; color:#544723; padding:10px 10px 8px; border-bottom:1px solid #e8dfc8; background:#fdfbf6; }
-.spec-table th .th-label { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.spec-table th { position:relative; user-select:none; text-align:left; font-size:11px; letter-spacing:.7px; font-weight:700; color:#544723; padding:10px 10px 8px; border-bottom:1px solid #e8dfc8; background:#fdfbf6; white-space:nowrap; overflow:hidden; }
+.spec-table th .th-label { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; word-break:normal; overflow-wrap:normal; }
 /* Every header ends in a divider that is also its resize handle. It has to look grabbable
    before anyone thinks to try: a ruled edge at rest, the whole set darkening the moment the
    pointer enters the header row, and the one under the pointer a gold bar. */
