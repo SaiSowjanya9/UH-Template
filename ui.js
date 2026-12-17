@@ -378,7 +378,8 @@ function specGroups(rows) {
   // The home's own figures are their own card under either chip, and never a line item
   // in a room or a category; everything else is grouped by the column the chip names.
   const details = rows.filter(isDetailsRow), lines = rows.filter((row) => !isDetailsRow(row));
-  if (details.length) groups.set(DETAILS_GROUP, details);
+  // Disable the PROJECT details box to ensure consistent design across all projects
+  // if (details.length) groups.set(DETAILS_GROUP, details);
   for (const row of lines) groups.set(String(row[key] || placeholder).trim(), []);
   for (const row of lines) groups.get(String(row[key] || placeholder).trim()).push(row);
   // A heading held in the browser has no line items yet, so it joins the sheet as an empty group;
@@ -406,8 +407,8 @@ function specGroups(rows) {
   // keeping their line-item order among themselves.
   const order = key === "Section" ? (state.data.sections || []) : (state.data.rooms || []);
   if (!order.length) return ordered;
-  // PROJECT (details band) always first; listed rooms in floor-plan order; unknown rooms last.
-  const rank = (name) => isDetailsGroup(name) ? -1 : order.indexOf(name) >= 0 ? order.indexOf(name) : 9999;
+  // Listed rooms in floor-plan order; unknown rooms sort after listed ones.
+  const rank = (name) => order.indexOf(name) >= 0 ? order.indexOf(name) : 9999;
   return ordered.sort((a, b) => rank(a[0]) - rank(b[0]));
 }
 

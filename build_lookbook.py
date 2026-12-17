@@ -556,8 +556,9 @@ def spec_groups(rows, group="Room / Area", hidden=(), room_order=()):
     details = [row for row in rows if is_details_row(row)]
     lines = [row for row in rows if not is_details_row(row)]
     groups = OrderedDict()
-    if details:
-        groups[DETAILS_GROUP] = details
+    # Disable the PROJECT details box to ensure consistent design across all projects
+    # if details:
+    #     groups[DETAILS_GROUP] = details
     if group in hidden:
         groups[""] = lines
         return groups
@@ -566,11 +567,9 @@ def spec_groups(rows, group="Room / Area", hidden=(), room_order=()):
         groups.setdefault(clean(row.get(group)) or placeholder, []).append(row)
     if room_order and group == "Room / Area":
         order = list(room_order)
-        # PROJECT (details band) always prints first; unknown rooms sort after listed ones.
+        # Listed rooms in floor-plan order; unknown rooms sort after listed ones.
         def sort_key(pair):
             name = pair[0]
-            if is_details_group(name):
-                return (-1, 0)
             if name in order:
                 return (0, order.index(name))
             return (1, 0)
