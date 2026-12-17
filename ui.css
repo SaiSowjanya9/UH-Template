@@ -92,9 +92,9 @@ main { max-width:1650px; margin:auto; padding:36px 42px 0; }
 .search-field input { border:0; outline-offset:0; background:transparent; width:100%; min-width:100px; font-size:11px; padding:8px 0; }
 .filters select { font-size:11px; color:#7d7050; background:#fdfbf4; border:1px solid var(--line); border-radius:4px; padding:9px; max-width:190px; }
 .table-scroll { overflow-x:auto; position:relative; }
-table { border-collapse:collapse; width:100%; text-align:left; min-width:730px; }
-th { padding:12px 17px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:#faf7ec; font-size:11px; font-weight:600; letter-spacing:1px; color:#948660; white-space:nowrap; }
-td { padding:17px; font-family:Arial,Helvetica,sans-serif; font-size:13px; border-bottom:1px solid #f1ecdc; vertical-align:middle; max-width:230px; overflow-wrap:anywhere; }
+table { border-collapse:collapse; width:100%; text-align:left; min-width:900px; table-layout:fixed; }
+th { padding:12px 17px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:#faf7ec; font-size:11px; font-weight:600; letter-spacing:1px; color:#948660; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+td { padding:17px; font-family:Arial,Helvetica,sans-serif; font-size:13px; border-bottom:1px solid #f1ecdc; vertical-align:middle; overflow-wrap:anywhere; }
 tbody tr:last-child td { border-bottom:0; }
 tbody tr:hover { background:#fdfbf2; }
 td strong { display:block; font-size:11px; font-weight:600; color:#4a3f24; line-height:1.5; }
@@ -280,8 +280,8 @@ code { background:#f2eee0; border-radius:3px; padding:2px 4px; font-size:11px; o
    they get, instead of the browser re-dividing the row every time a cell's text changes. The
    table's own min-width is written inline, from the sum of those columns. */
 .spec-table { width:100%; border-collapse:collapse; table-layout:fixed; }
-.spec-table th { position:relative; user-select:none; text-align:left; font-size:11px; letter-spacing:.7px; font-weight:700; color:#544723; padding:10px 10px 8px; border-bottom:1px solid #e8dfc8; background:#fdfbf6; white-space:nowrap; overflow:hidden; }
-.spec-table th .th-label { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; word-break:normal; overflow-wrap:normal; }
+.spec-table th { position:relative; user-select:none; text-align:left; font-size:11px; letter-spacing:.7px; font-weight:700; color:#544723; padding:10px 10px 8px; border-bottom:1px solid #e8dfc8; background:#fdfbf6; }
+.spec-table th .th-label { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 /* Every header ends in a divider that is also its resize handle. It has to look grabbable
    before anyone thinks to try: a ruled edge at rest, the whole set darkening the moment the
    pointer enters the header row, and the one under the pointer a gold bar. */
